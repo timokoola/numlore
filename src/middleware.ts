@@ -32,6 +32,23 @@ export const onRequest = defineMiddleware(async (context, next) => {
     });
   }
 
+  // Every canonical, sitemap entry and internal link uses the trailing-slash
+  // form, but the worker answered 200 on both forms for every page it handles
+  // (all but the first 100 prebuilt paths, see _routes.json), and Google
+  // picked the no-slash /n/90210 as canonical. One URL per page: redirect.
+  // Extensions start with a letter, so decimals such as /n/2.5 still redirect.
+  const { pathname, search } = context.url;
+  if (
+    (context.request.method === 'GET' || context.request.method === 'HEAD') &&
+    !pathname.endsWith('/') &&
+    !/\.[a-z][a-z0-9]*$/i.test(pathname)
+  ) {
+    return new Response(null, {
+      status: 308,
+      headers: { location: `${pathname}/${search}` },
+    });
+  }
+
   const response = await next();
   response.headers.set('Referrer-Policy', 'same-origin');
   response.headers.set('Content-Security-Policy', CSP);
