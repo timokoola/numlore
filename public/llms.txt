@@ -1,0 +1,24 @@
+# Numlore
+
+> Numlore (https://numlore.com) is a bidirectional number-to-word mnemonic dictionary. Look up a number to see its cultural references, Major System mnemonics, T9 keypad letters, leet readings and numerological root. Look up a word to find the numbers it encodes to. Made by Skadi Oy, Helsinki.
+
+Every number page is one of three tiers: curated (hand-written, indexable), notable (auto-flagged years, repdigits, palindromes, well-known codes; indexable) or longtail (generated on demand, noindex). Canonical URLs end with a trailing slash.
+
+## Browse
+
+- [Numbers](https://numlore.com/n/): index of curated and notable numbers; any number is at https://numlore.com/n/<number>/
+- [Words](https://numlore.com/w/): words and the numbers they encode to; any word is at https://numlore.com/w/<word>/
+- [Categories](https://numlore.com/c/): themed collections such as angel numbers and pop-culture numbers
+- [Systems](https://numlore.com/systems/): the encoding systems used (Major System, T9 keypad, leet, cultural)
+
+## Examples
+
+- [7](https://numlore.com/n/7/)
+- [42](https://numlore.com/n/42/)
+- [Major System](https://numlore.com/systems/major/)
+
+## About
+
+- [About](https://numlore.com/about/)
+- [Privacy](https://numlore.com/privacy/)
+- [Sitemap](https://numlore.com/sitemap.xml)

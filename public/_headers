@@ -7,6 +7,16 @@
   X-Content-Type-Options: nosniff
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   Content-Security-Policy: default-src 'self'; script-src 'self' https://glyphex.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://glyphex.io; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://challenges.cloudflare.com
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()
+
+# Backstop for Factory #441: the account Bulk Redirect sends numlore.pages.dev
+# to https://numlore.com with a 301. If that redirect is ever removed, keep the
+# pages.dev hosts (production and branch aliases) out of search indexes.
+https://numlore.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:branch.numlore.pages.dev/*
+  X-Robots-Tag: noindex
 
 # Sitemap and search index get longer cache than HTML pages.
 /sitemap.xml
