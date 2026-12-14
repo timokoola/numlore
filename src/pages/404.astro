@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+// Prerendered to dist/404.html. Its presence turns off Cloudflare Pages'
+// SPA fallback (unknown paths used to get the homepage with HTTP 200) and
+// lets the adapter emit a real 404 status. Factory #444.
+export const prerender = true;
+---
+
+<BaseLayout title="Not found · Numlore" description="This page does not exist." robots="noindex">
+  <p class="kicker text-center">Error <span class="dot"></span> 404</p>
+  <h1 class="display mt-3 text-center text-[clamp(3rem,9vw,6rem)] font-bold leading-tight text-[color:var(--ink)]">
+    Not found.
+  </h1>
+  <p class="lede mx-auto mt-3 text-center">
+    There is no page at this address. Try <a href="/">the search</a>, browse
+    <a href="/n/">numbers</a>, <a href="/w/">words</a> or <a href="/c/">categories</a>.
+  </p>
+</BaseLayout>
