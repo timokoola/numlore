@@ -35,6 +35,8 @@ import {
   systemPageMeta,
   type PageMeta,
 } from '../src/lib/page-meta';
+import { allCallingModels } from '../src/lib/calling-codes/copy';
+import type { CallingPageModel } from '../src/lib/calling-codes/types';
 import type { Mapping, NumberResult, WordResult } from '../src/lib/mnemonics';
 
 interface CuratedEntry {
@@ -185,6 +187,100 @@ function curatedWordResult(e: CuratedEntry): WordResult {
   };
 }
 
+const FILLER = [
+  'en el mundo actual',
+  'hoy en día es importante',
+  'in today\'s world',
+  'i dagens värld är det viktigt',
+];
+
+function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+function trigrams(text: string): Set<string> {
+  const words = text
+    .toLowerCase()
+    .replace(/[¿¡«»“”"(),;:.+]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+  const out = new Set<string>();
+  for (let i = 0; i < words.length - 2; i += 1) {
+    out.add(`${words[i]} ${words[i + 1]} ${words[i + 2]}`);
+  }
+  return out;
+}
+
+function jaccard(a: Set<string>, b: Set<string>): number {
+  let intersection = 0;
+  for (const token of a) if (b.has(token)) intersection += 1;
+  const union = a.size + b.size - intersection;
+  return union === 0 ? 0 : intersection / union;
+}
+
+function validateCallingPage(page: CallingPageModel): void {
+  const where = page.canonicalPath;
+  if (page.title.length < 30) {
+    flag('critical', where, `calling title length ${page.title.length} below 30: "${page.title}"`);
+  }
+  if (page.description.length < 100) {
+    flag('critical', where, `calling description length ${page.description.length} below 100: "${page.description}"`);
+  }
+  if (!page.h1 || page.h1.length < 12) flag('critical', where, 'missing h1');
+  if (!page.answer) flag('critical', where, 'missing direct answer');
+  if (page.kind === 'detail' && page.faqs.length < 3) flag('critical', where, 'detail page needs 3 visible FAQs');
+  if (page.kind === 'detail' && (page.related.length < 3 || page.related.length > 6)) {
+    flag('critical', where, `related links ${page.related.length}, expected 3-6`);
+  }
+  const langs = page.alternates.map((alt) => alt.hreflang);
+  for (const required of ['es-ES', 'sv-SE', 'x-default']) {
+    if (!langs.includes(required)) flag('critical', where, `missing hreflang ${required}`);
+  }
+  const self = `https://numlore.com${page.canonicalPath}`;
+  const selfLang = page.locale === 'es' ? 'es-ES' : 'sv-SE';
+  const selfAlt = page.alternates.find((alt) => alt.hreflang === selfLang);
+  if (!selfAlt || selfAlt.href !== self) flag('critical', where, `hreflang self ${selfAlt?.href ?? 'missing'} != ${self}`);
+  if (!page.alternates.every((alt) => alt.href.startsWith('https://numlore.com/'))) {
+    flag('critical', where, 'hreflang href is not absolute');
+  }
+  if (page.bodyText.includes('#') || page.title.includes('#') || page.description.includes('#')) {
+    flag('critical', where, 'hashtag or hash character in calling copy');
+  }
+  const lowered = page.bodyText.toLowerCase();
+  for (const phrase of FILLER) {
+    if (lowered.includes(phrase)) flag('critical', where, `filler phrase: ${phrase}`);
+  }
+  const words = wordCount(page.bodyText);
+  if (page.kind === 'detail' && words < 80) flag('critical', where, `thin body, ${words} words`);
+  else if (page.kind === 'detail' && words < 120) flag('warning', where, `short body, ${words} words`);
+  if (!page.canonicalPath.endsWith('/')) flag('critical', where, 'canonical path missing trailing slash');
+  if (page.kind === 'detail' && page.facts.length < 3) flag('critical', where, 'detail page needs a fact table');
+}
+
+function validateCallingSimilarity(pages: CallingPageModel[]): void {
+  const details = pages.filter((page) => page.kind === 'detail');
+  for (const locale of ['es', 'sv'] as const) {
+    const group = details.filter((page) => page.locale === locale);
+    const prints = group.map((page) => ({ page, grams: trigrams(page.bodyText) }));
+    let worst = 0;
+    let worstPair = '';
+    for (let i = 0; i < prints.length; i += 1) {
+      for (let j = i + 1; j < prints.length; j += 1) {
+        const score = jaccard(prints[i].grams, prints[j].grams);
+        if (score > worst) {
+          worst = score;
+          worstPair = `${prints[i].page.canonicalPath} ~ ${prints[j].page.canonicalPath}`;
+        }
+        if (score > 0.8) {
+          flag('critical', worstPair, `near-duplicate body similarity ${score.toFixed(2)}`);
+          return;
+        }
+      }
+    }
+    process.stdout.write(`validate-pseo: ${locale} calling similarity worst ${worst.toFixed(2)} (${worstPair})\n`);
+  }
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────
 
 function main(): void {
@@ -221,6 +317,12 @@ function main(): void {
     );
   }
 
+  const calling = allCallingModels();
+  for (const page of calling) {
+    probes.push(probeMeta(page.canonicalPath, { title: page.title, description: page.description }));
+    validateCallingPage(page);
+  }
+
   // ── Uniqueness across the probed surface ──────────────────────────────
   const titles = new Map<string, string[]>();
   const descs = new Map<string, string[]>();
@@ -242,6 +344,8 @@ function main(): void {
       flag('critical', pages.join(', '), `duplicate description "${d.slice(0, 60)}…" across ${pages.length} pages`);
     }
   }
+
+  validateCallingSimilarity(calling);
 
   // ── Report ────────────────────────────────────────────────────────────
   const critical = issues.filter((i) => i.level === 'critical');

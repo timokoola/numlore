@@ -21,4 +21,5 @@ User-agent: Claude-Web
 User-agent: Bytespider
 Disallow: /
 
+# Machine-readable site summary: https://numlore.com/llms.txt
 Sitemap: https://numlore.com/sitemap.xml

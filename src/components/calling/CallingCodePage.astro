@@ -1,0 +1,131 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { faqPageSchema, webPageSchema } from '../../lib/schema';
+import type { CallingPageModel } from '../../lib/calling-codes/types';
+
+interface Props {
+  page: CallingPageModel;
+}
+
+const { page } = Astro.props;
+const ogImage = page.locale === 'es' ? '/og/es-prefijo.png' : '/og/sv-landsnummer.png';
+const breadcrumbLabel = page.locale === 'es' ? 'Ruta' : 'Sökväg';
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  ogImage={ogImage}
+  ogType={page.kind === 'hub' ? 'website' : 'article'}
+  locale={page.locale}
+  alternates={page.alternates}
+  breadcrumbLabel={breadcrumbLabel}
+  breadcrumbs={page.breadcrumbs}
+  pageSchema={webPageSchema({
+    path: page.canonicalPath,
+    name: page.h1,
+    description: page.description,
+    inLanguage: page.htmlLang,
+  })}
+  schemas={[faqPageSchema(page.faqs)]}
+>
+  <article>
+    <p class="kicker text-center">{page.kicker}</p>
+    <h1 class="display mt-3 text-center text-[clamp(2.1rem,6vw,3.6rem)] font-bold leading-tight text-[color:var(--ink)]">
+      {page.h1}
+    </h1>
+    <p class="lede mx-auto mt-6">{page.answer}</p>
+    <p class="kicker mt-6 text-center">
+      <a href={page.otherHref}>{page.otherLabel}</a>
+      {page.kind === 'detail' && (
+        <>
+          <span class="dot" aria-hidden="true"> · </span>
+          <a href={page.hubHref}>{page.hubLabel}</a>
+        </>
+      )}
+    </p>
+
+    {page.facts.length > 0 && (
+      <div class="card mt-10">
+        <dl class="grid gap-3 sm:grid-cols-2">
+          {page.facts.map((fact) => (
+            <div>
+              <dt class="kicker">{fact.label}</dt>
+              <dd class="mt-1 text-lg">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )}
+
+    {page.sections.map((section) => (
+      <section class="mt-12">
+        <h2 class="sect-h">{section.heading}</h2>
+        {section.paragraphs.map((paragraph) => (
+          <p class="mt-4 text-xl leading-snug">{paragraph}</p>
+        ))}
+      </section>
+    ))}
+
+    {page.groups.map((group) => (
+      <section class="mt-12">
+        <h2 class="sect-h">{group.heading}</h2>
+        <ul class="mt-4 grid gap-x-6 sm:grid-cols-2">
+          {group.links.map((link) => (
+            <li class="border-b border-[color:var(--gold-dim)] py-2">
+              <a href={link.href}>{link.anchor}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    {page.faqs.length > 0 && (
+      <section class="mt-12">
+        <h2 class="sect-h">{page.locale === 'es' ? 'Preguntas frecuentes' : 'Vanliga frågor'}</h2>
+        {page.faqs.map((faq) => (
+          <div class="mt-6">
+            <h3 class="text-2xl">{faq.question}</h3>
+            <p class="mt-2 text-xl leading-snug">{faq.answer}</p>
+          </div>
+        ))}
+      </section>
+    )}
+
+    {page.related.length > 0 && (
+      <section class="mt-12">
+        <h2 class="sect-h">{page.locale === 'es' ? 'Prefijos relacionados' : 'Relaterade landsnummer'}</h2>
+        <ul class="mt-4 grid gap-3">
+          {page.related.map((link) => (
+            <li class="card">
+              <a href={link.href} class="text-xl">{link.anchor}</a>
+              {link.detail && <p class="kicker mt-1">{link.detail}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {page.numberHref && page.numberLabel && (
+      <p class="mt-10 text-xl">
+        <a href={page.numberHref}>{page.numberLabel}</a>
+      </p>
+    )}
+
+    <aside class="mt-12" aria-label={page.sourcesHeading}>
+      <h2 class="sect-h">{page.sourcesHeading}</h2>
+      {page.sourcesParagraphs.map((paragraph) => (
+        <p class="mt-4 text-lg leading-snug text-[color:var(--gold-soft)]">{paragraph}</p>
+      ))}
+      <p class="kicker mt-4">
+        <a href="https://www.itu.int/dms_pub/itu-t/opb/sp/T-SP-E.164D-2016-PDF-S.pdf">UIT, lista en español (2016)</a>
+        <span class="dot" aria-hidden="true"> · </span>
+        <a href="https://www.itu.int/dms_pub/itu-t/opb/sp/T-SP-E.164D-2016-PDF-E.pdf">ITU, English list (2016)</a>
+        <span class="dot" aria-hidden="true"> · </span>
+        <a href="https://cldr.unicode.org/">CLDR</a>
+        <span class="dot" aria-hidden="true"> · </span>
+        <a href="https://www.iana.org/time-zones">IANA</a>
+      </p>
+    </aside>
+  </article>
+</BaseLayout>

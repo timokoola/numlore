@@ -1,0 +1,10 @@
+---
+import CallingCodePage from '../../../components/calling/CallingCodePage.astro';
+import { buildHubPage } from '../../../lib/calling-codes/copy';
+
+export const prerender = true;
+
+const page = buildHubPage('sv');
+---
+
+<CallingCodePage page={page} />

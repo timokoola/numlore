@@ -21,6 +21,7 @@ pnpm-debug.log*
 # editors
 .vscode/
 .idea/
+.cursor/
 *.swp
 
 # OS

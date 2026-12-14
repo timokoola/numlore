@@ -9,13 +9,14 @@ interface Item {
 
 interface Props {
   items: Item[];
+  label?: string;
 }
 
-const { items } = Astro.props;
+const { items, label = 'Breadcrumb' } = Astro.props;
 ---
 
 {items.length > 1 && (
-  <nav aria-label="Breadcrumb" class="kicker mb-6 text-[color:var(--gold-dim)]">
+  <nav aria-label={label} class="kicker mb-6 text-[color:var(--gold-dim)]">
     <ol class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
       {items.map((item, i) => {
         const isLast = i === items.length - 1;

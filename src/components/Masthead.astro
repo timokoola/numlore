@@ -1,6 +1,28 @@
 ---
 const { pathname } = Astro.url;
-const isHome = pathname === '/';
+const path = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
+const isHome = path === '/';
+const esDetail = path.match(/^\/es\/prefijo\/(\d+)$/);
+const svDetail = path.match(/^\/sv\/landsnummer\/(\d+)$/);
+const esHub = path === '/es/prefijo';
+const svHub = path === '/sv/landsnummer';
+const locale = esDetail || esHub ? 'es' : svDetail || svHub ? 'sv' : 'en';
+const pair = esDetail
+  ? `/sv/landsnummer/${esDetail[1]}/`
+  : svDetail
+    ? `/es/prefijo/${svDetail[1]}/`
+    : esHub
+      ? '/sv/landsnummer/'
+      : svHub
+        ? '/es/prefijo/'
+        : null;
+const back = esDetail
+  ? { href: '/es/prefijo/', label: '← Todos los prefijos' }
+  : svDetail
+    ? { href: '/sv/landsnummer/', label: '← Alla landsnummer' }
+    : esHub || svHub
+      ? { href: '/', label: '← Numlore' }
+      : null;
 ---
 
 <header class="border-b border-[color:var(--gold-dim)]">
@@ -22,15 +44,38 @@ const isHome = pathname === '/';
       </span>
     </a>
     <nav class="kicker flex items-center gap-x-6">
-      <a href="/systems">Systems</a>
-      <a href="/about">About</a>
-      <a href="/submit">Submit</a>
+      {locale === 'en' && (
+        <>
+          <a href="/systems">Systems</a>
+          <a href="/about">About</a>
+          <a href="/submit">Submit</a>
+        </>
+      )}
+      {locale === 'es' && (
+        <>
+          <a href="/es/prefijo/">Prefijos</a>
+          {pair && <a href={pair}>På svenska</a>}
+        </>
+      )}
+      {locale === 'sv' && (
+        <>
+          <a href="/sv/landsnummer/">Landsnummer</a>
+          {pair && <a href={pair}>En español</a>}
+        </>
+      )}
     </nav>
   </div>
-  {!isHome && (
+  {!isHome && locale === 'en' && (
     <div class="border-t border-[color:var(--gold-dim)] bg-[color:var(--night-soft)]">
       <div class="mx-auto max-w-5xl px-6 py-2">
         <a href="/" class="kicker">← Consult another</a>
+      </div>
+    </div>
+  )}
+  {back && (
+    <div class="border-t border-[color:var(--gold-dim)] bg-[color:var(--night-soft)]">
+      <div class="mx-auto max-w-5xl px-6 py-2">
+        <a href={back.href} class="kicker">{back.label}</a>
       </div>
     </div>
   )}

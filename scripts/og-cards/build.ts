@@ -118,6 +118,14 @@ function collectJobs(): CardJob[] {
     outPath: 'systems.png',
     spec: { hero: 'Four spheres', kicker: 'index', caption: 'The mnemonic systems Numlore reads.' },
   });
+  jobs.push({
+    outPath: 'es-prefijo.png',
+    spec: { hero: 'Prefijos', kicker: 'es-ES', caption: 'Indicativos internacionales E.164', badge: 'numlore.com' },
+  });
+  jobs.push({
+    outPath: 'sv-landsnummer.png',
+    spec: { hero: 'Landsnummer', kicker: 'sv-SE', caption: 'Internationella landsnummer E.164', badge: 'numlore.com' },
+  });
 
   // ── Categories ─────────────────────────────────────────────────────────
   for (const c of loadCategories()) {

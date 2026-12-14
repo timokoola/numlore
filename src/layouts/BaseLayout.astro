@@ -16,6 +16,11 @@ interface Props {
   description?: string;
   robots?: string;
   ogImage?: string;
+  /** BCP 47 language of the page. English pages stay `en`. */
+  locale?: 'en' | 'es' | 'sv';
+  /** hreflang alternates, absolute URLs. Omitted on English pages. */
+  alternates?: { hreflang: string; href: string }[];
+  breadcrumbLabel?: string;
   /**
    * og:type. Defaults to "website" (right for the home, hubs, and static
    * info pages). Use "article" for content pages — number, word, category,
@@ -49,11 +54,21 @@ const {
   robots,
   ogImage = '/og/default.png',
   ogType = 'website',
+  locale = 'en',
+  alternates = [],
+  breadcrumbLabel,
   wide = false,
   pageSchema,
   schemas = [],
   breadcrumbs,
 } = Astro.props;
+
+const htmlLang = locale === 'es' ? 'es-ES' : locale === 'sv' ? 'sv-SE' : 'en';
+const ogLocale = locale === 'es' ? 'es_ES' : locale === 'sv' ? 'sv_SE' : 'en_US';
+const ogAlternateLocales = alternates
+  .filter((alt) => alt.hreflang !== 'x-default')
+  .map((alt) => (alt.hreflang === 'es-ES' ? 'es_ES' : alt.hreflang === 'sv-SE' ? 'sv_SE' : ''))
+  .filter((value) => value && value !== ogLocale);
 
 // Canonical always uses the trailing-slash form, so SSR pages reached
 // without the slash (/n/5271, /w/hello) don't declare themselves canonical.
@@ -75,7 +90,7 @@ const allSchemas: unknown[] = [...siteEntities(), rootPageSchema, ...breadcrumbE
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -85,18 +100,26 @@ const allSchemas: unknown[] = [...siteEntities(), rootPageSchema, ...breadcrumbE
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+    ))}
     {robots && <meta name="robots" content={robots} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={ogLocale} />
+    {ogAlternateLocales.map((value) => (
+      <meta property="og:locale:alternate" content={value} />
+    ))}
     <meta property="og:site_name" content="Numlore" />
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
     {allSchemas.map((s) => <JsonLd data={s} />)}
     <script defer data-site-id="8a94eed0-5d97-4b94-b629-1c75ec5e8606" src="https://glyphex.io/tracker.js"></script>
@@ -104,7 +127,7 @@ const allSchemas: unknown[] = [...siteEntities(), rootPageSchema, ...breadcrumbE
   <body>
     <Masthead />
     <main class={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-3xl'} px-6 py-14`}>
-      {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+      {breadcrumbs && <Breadcrumbs items={breadcrumbs} label={breadcrumbLabel} />}
       <slot />
     </main>
     <Footer />
