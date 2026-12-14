@@ -70,9 +70,10 @@ interface WebPageArgs {
   path: string;
   name: string;
   description: string;
+  inLanguage?: string;
 }
 
-export function webPageSchema({ path, name, description }: WebPageArgs): unknown {
+export function webPageSchema({ path, name, description, inLanguage = 'en' }: WebPageArgs): unknown {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -80,8 +81,20 @@ export function webPageSchema({ path, name, description }: WebPageArgs): unknown
     url: abs(path),
     name,
     description,
-    inLanguage: 'en',
+    inLanguage,
     isPartOf: { '@id': SCHEMA_IDS.website },
+  };
+}
+
+export function faqPageSchema(faqs: Array<{ question: string; answer: string }>): unknown {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
   };
 }
 

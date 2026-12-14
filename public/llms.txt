@@ -17,6 +17,13 @@ Every number page is one of three tiers: curated (hand-written, indexable), nota
 - [42](https://numlore.com/n/42/)
 - [Major System](https://numlore.com/systems/major/)
 
+## Calling codes
+
+Country calling codes (ITU-T E.164), not the English mnemonic pages at /n/. Spanish and Swedish are separate languages with their own URLs. hreflang pairs es-ES and sv-SE only; /n/<number>/ is a different topic and is not an alternate.
+
+- [Prefijos telefónicos](https://numlore.com/es/prefijo/): Spanish directory. Each code is https://numlore.com/es/prefijo/<code>/ (for example https://numlore.com/es/prefijo/351/ answers which country +351 is, and how to dial it from Spain).
+- [Landsnummer](https://numlore.com/sv/landsnummer/): Swedish directory. Each code is https://numlore.com/sv/landsnummer/<code>/ (for example https://numlore.com/sv/landsnummer/351/).
+
 ## About
 
 - [About](https://numlore.com/about/)

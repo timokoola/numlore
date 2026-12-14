@@ -1,25 +1,63 @@
 ---
 const year = new Date().getUTCFullYear();
+const { pathname } = Astro.url;
+const path = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
+const esDetail = path.match(/^\/es\/prefijo\/(\d+)$/);
+const svDetail = path.match(/^\/sv\/landsnummer\/(\d+)$/);
+const locale = path.startsWith('/es/prefijo') ? 'es' : path.startsWith('/sv/landsnummer') ? 'sv' : 'en';
+const pair = esDetail
+  ? `/sv/landsnummer/${esDetail[1]}/`
+  : svDetail
+    ? `/es/prefijo/${svDetail[1]}/`
+    : locale === 'es'
+      ? '/sv/landsnummer/'
+      : locale === 'sv'
+        ? '/es/prefijo/'
+        : null;
 ---
 
 <footer class="mt-24 border-t border-[color:var(--gold-dim)]">
   <div class="mx-auto max-w-5xl px-6 py-10 text-center">
     <p class="moons">○ ◐ ● ◑ ○</p>
     <p class="italic-serif mt-4 text-lg">
-      We do not record what you look up.
-      <a href="/privacy" class="kicker ml-2 inline-block align-middle">→ /privacy</a>
+      {locale === 'es' && 'No guardamos lo que consultas.'}
+      {locale === 'sv' && 'Vi sparar inte vad du slår upp.'}
+      {locale === 'en' && 'We do not record what you look up.'}
+      <a href="/privacy/" class="kicker ml-2 inline-block align-middle">→ /privacy</a>
     </p>
 
     <nav class="kicker mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2">
-      <a href="/">Home</a>
-      <a href="/n">Numbers</a>
-      <a href="/w">Words</a>
-      <a href="/c">Collections</a>
-      <a href="/systems">Systems</a>
-      <a href="/about">About</a>
-      <a href="/credits">Credits</a>
-      <a href="/submit">Submit</a>
-      <a href="/privacy">Privacy</a>
+      {locale === 'en' && (
+        <>
+          <a href="/">Home</a>
+          <a href="/n">Numbers</a>
+          <a href="/w">Words</a>
+          <a href="/c">Collections</a>
+          <a href="/systems">Systems</a>
+          <a href="/about">About</a>
+          <a href="/credits">Credits</a>
+          <a href="/submit">Submit</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/es/prefijo/">Prefijos</a>
+          <a href="/sv/landsnummer/">Landsnummer</a>
+        </>
+      )}
+      {locale === 'es' && (
+        <>
+          <a href="/es/prefijo/">Prefijos</a>
+          {pair && <a href={pair}>På svenska</a>}
+          <a href="/">Diccionario (en)</a>
+          <a href="/privacy/">Privacidad (en)</a>
+        </>
+      )}
+      {locale === 'sv' && (
+        <>
+          <a href="/sv/landsnummer/">Landsnummer</a>
+          {pair && <a href={pair}>En español</a>}
+          <a href="/">Ordbok (en)</a>
+          <a href="/privacy/">Integritet (en)</a>
+        </>
+      )}
     </nav>
 
     <p class="kicker mt-6 text-[color:var(--gold-dim)]">

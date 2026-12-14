@@ -1,0 +1,19 @@
+---
+import CallingCodePage from '../../../components/calling/CallingCodePage.astro';
+import { buildCallingPage } from '../../../lib/calling-codes/copy';
+import { getAllCodes } from '../../../lib/calling-codes/source';
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  return getAllCodes().map((entry) => ({ params: { code: entry.code } }));
+}
+
+const code = Astro.params.code ?? '';
+const page = buildCallingPage('sv', code);
+if (!page) {
+  throw new Error(`No calling-code data for /sv/landsnummer/${code}/`);
+}
+---
+
+<CallingCodePage page={page} />
