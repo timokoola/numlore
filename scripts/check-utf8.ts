@@ -97,4 +97,14 @@ for (const ch of [...ES, ...SV]) {
   if (!xml.includes(ch)) fail(`sitemap is missing ${ch}`);
 }
 
+const routesPath = path.join(DIST, '_routes.json');
+const routes = JSON.parse(fs.readFileSync(routesPath, 'utf8')) as { include: string[]; exclude: string[] };
+const ruleCount = routes.include.length + routes.exclude.length;
+if (ruleCount > 100) fail(`_routes.json has ${ruleCount} rules, over the 100-rule cap`);
+if (!routes.exclude.includes('/sv/*')) fail('_routes.json does not exclude /sv/*');
+if (!routes.exclude.includes('/es/*') && !routes.exclude.some((rule) => rule.startsWith('/es/'))) {
+  fail('_routes.json does not exclude the Spanish calling-code pages');
+}
+
 console.log(`check-utf8: ${esFiles.length} es + ${svFiles.length} sv pages, sitemap ${path.relative(DIST, sitemap)}, charset first, no mojibake.`);
+console.log(`check-utf8: _routes.json ${ruleCount} rules, exclude has /sv/*.`);

@@ -139,12 +139,12 @@ function iddSentence(idd: Idd, who: string, locale: CallingLocale): string {
         : `Från ${who} slår man ${idd.before}, väntar på ton och slår sedan ${idd.after}.`;
     case 'carrier':
       return locale === 'es'
-        ? `Desde ${who} la salida internacional no es un número fijo: los metadatos describen una selección de operadora.`
-        : `Från ${who} är utlandsprefixet inte ett fast tal: metadatat beskriver ett operatörsval.`;
+        ? `Desde ${who} no hay un prefijo de salida único: depende de la operadora.`
+        : `Från ${who} finns inget fast utlandsprefix: det beror på operatören.`;
     case 'none':
       return locale === 'es'
-        ? `Los metadatos no publican un prefijo de salida internacional para ${who}.`
-        : `Metadatat publicerar inget utlandsprefix för ${who}.`;
+        ? `No hay un prefijo de salida publicado para ${who}.`
+        : `Något publicerat utlandsprefix finns inte för ${who}.`;
     default: {
       const exhaustive: never = idd;
       return exhaustive;
@@ -152,20 +152,27 @@ function iddSentence(idd: Idd, who: string, locale: CallingLocale): string {
   }
 }
 
+function trunkName(trunk: string, locale: CallingLocale): string {
+  if (trunk === '1') return locale === 'es' ? 'prefijo de larga distancia' : 'prefix för fjärrsamtal';
+  return locale === 'es' ? 'prefijo nacional' : 'nationellt prefix';
+}
+
 function trunkSentenceClean(territory: Territory, example: DialExample, locale: CallingLocale): string {
   const who = nameOf(territory, locale);
   if (!territory.trunk) {
     return locale === 'es'
-      ? `${who} no tiene un prefijo de tronco aparte. Desde el extranjero se marcan las mismas cifras del número nacional (${example.subscriber}).`
-      : `${who} har inget separat trunkprefix. Från utlandet slår man samma siffror som i det nationella numret (${example.subscriber}).`;
+      ? `${who} no añade un prefijo nacional. Desde el extranjero se marcan las mismas cifras del número nacional (${example.subscriber}).`
+      : `${who} har inget nationellt prefix. Från utlandet slår man samma siffror som i det nationella numret (${example.subscriber}).`;
   }
+  const label = trunkName(territory.trunk, locale);
   const optional = example.trunkOptional || false;
   if (locale === 'es') {
-    const optionalText = optional ? ' En la marcación interior ese prefijo puede omitirse.' : '';
-    return `El prefijo nacional de ${who} es ${territory.trunk} y no se marca desde el extranjero. Dentro del país el ejemplo es ${example.domestic}.${optionalText}`;
+    const optionalText = optional ? ' Dentro del país a veces se puede omitir.' : '';
+    return `El ${label} de ${who} es ${territory.trunk} y no se marca desde el extranjero. Dentro del país el ejemplo es ${example.domestic}.${optionalText}`;
   }
-  const optionalText = optional ? ' Inom landet kan prefixet utelämnas.' : '';
-  return `Det nationella prefixet i ${who} är ${territory.trunk} och slås inte från utlandet. Inom landet är exemplet ${example.domestic}.${optionalText}`;
+  const optionalText = optional ? ' Inom landet kan det ibland utelämnas.' : '';
+  const swedishLabel = territory.trunk === '1' ? 'prefixet för fjärrsamtal' : 'det nationella prefixet';
+  return `I ${who} är ${swedishLabel} ${territory.trunk}, och det slås inte från utlandet. Inom landet är exemplet ${example.domestic}.${optionalText}`;
 }
 
 function noteSentences(entry: CallingCode, locale: CallingLocale): string[] {
@@ -219,8 +226,8 @@ function noteSentences(entry: CallingCode, locale: CallingLocale): string[] {
   }
   if (notes.has('l')) {
     lines.push(es
-      ? 'La nota l de la lista de 2016 dice que el +970 está reservado para la Autoridad Palestina. Aun así, los metadatos publican un plan de marcación para los Territorios Palestinos.'
-      : 'Not l i 2016 års lista säger att +970 är reserverat för den palestinska myndigheten. Metadatat publicerar ändå en nummerplan för de palestinska territorierna.');
+      ? 'La nota l de la lista de 2016 dice que el +970 está reservado para la Autoridad Palestina. La numeración publicada, con todo, trae un plan para los Territorios Palestinos.'
+      : 'Not l i 2016 års lista säger att +970 är reserverat för den palestinska myndigheten. Den publicerade nummerplanen har ändå ett format för de palestinska territorierna.');
   }
   if (notes.has('r')) {
     lines.push(es
@@ -286,10 +293,11 @@ function buildDescription(args: {
   lead: string;
   dial: string | null;
   trunk: string | null;
+  domestic: string | null;
   zone: string | null;
   homeExit: string;
 }): string {
-  const { locale, entry, who, lead, dial, trunk, zone, homeExit } = args;
+  const { locale, entry, lead, dial, trunk, domestic, zone, homeExit } = args;
   const plus = `+${entry.code}`;
   const bits = [lead];
   if (dial) {
@@ -303,15 +311,27 @@ function buildDescription(args: {
       ? `Desde España se sale con ${homeExit}; no hay ejemplo publicado para el ${plus}.`
       : `Från Sverige slår du ${homeExit}; inget exempel är publicerat för ${plus}.`);
   }
-  if (trunk) {
+  if (trunk === '1') {
     bits.push(locale === 'es'
-      ? `El ${trunk} inicial no se marca desde el extranjero.`
-      : `Inledande ${trunk} slås inte från utlandet.`);
+      ? 'El 1 de larga distancia no se marca desde el extranjero.'
+      : 'Ettan för fjärrsamtal slås inte från utlandet.');
+  } else if (trunk === '0') {
+    bits.push(locale === 'es'
+      ? 'El 0 inicial no se marca desde el extranjero.'
+      : 'Den inledande nollan slås inte från utlandet.');
+  } else if (trunk) {
+    bits.push(locale === 'es'
+      ? `El prefijo nacional ${trunk} no se marca desde el extranjero.`
+      : `Det nationella prefixet ${trunk} slås inte från utlandet.`);
   } else if (dial) {
-    bits.push(locale === 'es' ? 'No hay prefijo de tronco aparte.' : 'Inget separat trunkprefix.');
+    bits.push(locale === 'es'
+      ? 'No lleva prefijo nacional delante.'
+      : 'Numret slås utan nationellt prefix.');
+  }
+  if (domestic) {
+    bits.push(locale === 'es' ? `En el país se marca ${domestic}.` : `I landet slår man ${domestic}.`);
   }
   if (zone) bits.push(zone);
-  bits.push(locale === 'es' ? `Zona UIT ${entry.worldZone}, ${who}.` : `ITU-zon ${entry.worldZone}, ${who}.`);
   let text = '';
   for (const bit of bits) {
     if (text.length >= 150) break;
@@ -340,10 +360,11 @@ function alternatesFor(code?: string): { hreflang: string; href: string }[] {
 
 function sourceParagraph(locale: CallingLocale): string {
   const sources = datasetSources();
+  const snapshot = sources.libphonenumberCommit.slice(0, 7);
   if (locale === 'es') {
-    return `Fuentes: ${sources.ituEs} Nombres de territorio: ${sources.cldr} Prefijo nacional, salida internacional y números de ejemplo: libphonenumber (instantánea ${sources.libphonenumberCommit}). Husos: ${sources.tz} Códigos ISO: ${sources.iso} Numlore, de Skadi Oy, no es un operador y no pone precio a la llamada. Consultado el ${sources.retrieved}.`;
+    return `Fuentes: lista de indicativos de país de la Recomendación UIT-T E.164, situación al 15 de diciembre de 2016. Nombres de territorios: Unicode CLDR 49 (español, sueco e inglés). Prefijo nacional, prefijo de salida y números de ejemplo: libphonenumber (instantánea ${snapshot}). Husos horarios: IANA zone.tab, un código ISO por fila. Códigos de país: ISO 3166-1 alfa-2 y alfa-3. Numlore, de Skadi Oy, no es un operador y no fija el precio de la llamada.`;
   }
-  return `Källor: ${sources.itu} Territoriumnamn: ${sources.cldr} Nationellt prefix, utlandsprefix och exempelnummer: libphonenumber (ögonblicksbild ${sources.libphonenumberCommit}). Tidszoner: ${sources.tz} ISO-koder: ${sources.iso} Numlore, från Skadi Oy, är inte en operatör och sätter inget samtalspris. Hämtat ${sources.retrieved}.`;
+  return `Källor: förteckning över tilldelade landskoder i rekommendation ITU-T E.164, läget den 15 december 2016. Territoriumnamn: Unicode CLDR 49 (spanska, svenska och engelska). Nationellt prefix, utlandsprefix och exempelnummer: libphonenumber (ögonblicksbild ${snapshot}). Tidszoner: IANA zone.tab, en ISO-kod per rad. Landskoder: ISO 3166-1 alfa-2 och alfa-3. Numlore, från Skadi Oy, är inte en operatör och sätter inget samtalspris.`;
 }
 
 function relatedLinks(entry: CallingCode, locale: CallingLocale): CallingLink[] {
@@ -365,8 +386,8 @@ function isoSentence(territory: Territory, locale: CallingLocale): string | null
       : `ISO 3166-1-koden för ${who} är ${territory.iso2} / ${territory.iso3}.`;
   }
   return locale === 'es'
-    ? `En los metadatos la región figura como ${territory.region}. La tabla ISO 3166-1 de este conjunto no le asigna un alpha-3.`
-    : `I metadatat står regionen som ${territory.region}. ISO 3166-1-tabellen i det här underlaget har inget alpha-3 för den.`;
+    ? `En la numeración publicada la región figura como ${territory.region}. ISO 3166-1 no le asigna un código alfa-3.`
+    : `I den publicerade nummerplanen står regionen som ${territory.region}. ISO 3166-1 ger den inget alfa-3.`;
 }
 
 function neighborSentence(entry: CallingCode, locale: CallingLocale): string {
@@ -402,8 +423,8 @@ export function buildCallingPage(locale: CallingLocale, code: string): CallingPa
   } else if (geos.length === 0) {
     const label = serviceLabel(entry, locale) || who;
     answer = locale === 'es'
-      ? `El prefijo ${plus} no es de un país. En la lista UIT del 15 de diciembre de 2016 corresponde a ${label}. No hay un número de ejemplo en los metadatos, así que aquí no se inventa un formato.`
-      : `Landsnummer ${plus} tillhör inget land. I ITU:s lista från den 15 december 2016 avser det ${label}. Metadatat har inget exempelnummer, så här hittas inget format på.`;
+      ? `El prefijo ${plus} no es de un país. En la lista de la UIT del 15 de diciembre de 2016 corresponde a ${label}. No hay un número de ejemplo publicado, y no inventamos uno.`
+      : `Landsnummer ${plus} tillhör inget land. I ITU:s lista från den 15 december 2016 avser det ${label}. Det finns inget publicerat exempelnummer, och vi hittar inte på ett.`;
   } else if (geos.length > 1) {
     answer = locale === 'es'
       ? `El prefijo ${plus} es compartido. Lo usan ${joinList('es', geos.map((territory) => nameOf(territory, 'es')))}.`
@@ -467,8 +488,8 @@ export function buildCallingPage(locale: CallingLocale, code: string): CallingPa
       : iddSentence(main.idd, nameOf(main, locale), locale);
     const lengths = lengthPhrase(example.lengths, locale);
     formatParagraph = locale === 'es'
-      ? `El ejemplo nacional de ${nameOf(main, 'es')} es ${example.raw}${lengths ? ` (${lengths} en el metadato de esa red)` : ''}. En el país se presenta como ${example.domestic}.`
-      : `Det nationella exemplet för ${nameOf(main, 'sv')} är ${example.raw}${lengths ? ` (${lengths} i metadatat för det nätet)` : ''}. I landet skrivs det ${example.domestic}.`;
+      ? `El número de ejemplo de ${nameOf(main, 'es')} es ${example.raw}${lengths ? ` (${lengths})` : ''}. En el país se marca ${example.domestic}.`
+      : `Exempelnumret för ${nameOf(main, 'sv')} är ${example.raw}${lengths ? ` (${lengths})` : ''}. I landet slår man ${example.domestic}.`;
     const paragraphs = [formatParagraph, back];
     const iso = isoSentence(main, locale);
     if (iso) paragraphs.push(iso);
@@ -495,8 +516,8 @@ export function buildCallingPage(locale: CallingLocale, code: string): CallingPa
     sections.push({
       heading: locale === 'es' ? 'Huso horario' : 'Tidszon',
       paragraphs: [locale === 'es'
-        ? `zone.tab de la IANA no trae un huso para el identificador ${main.region}. No rellenamos ese hueco con una suposición.`
-        : `IANA:s zone.tab har ingen tidszon för identifieraren ${main.region}. Luckan fylls inte med en gissning.`],
+        ? `La tabla IANA (zone.tab) no recoge un huso para el identificador ${main.region}, y no lo suponemos.`
+        : `IANA:s zone.tab har ingen tidszon för identifieraren ${main.region}, och vi gissar ingen.`],
     });
   }
 
@@ -565,6 +586,7 @@ export function buildCallingPage(locale: CallingLocale, code: string): CallingPa
     lead: descriptionLead,
     dial: compactDial,
     trunk: main?.trunk ?? null,
+    domestic: example?.domestic ?? null,
     zone,
     homeExit: home.exit,
   });

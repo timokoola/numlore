@@ -62,7 +62,11 @@ const pair = esDetail
 
     <p class="kicker mt-6 text-[color:var(--gold-dim)]">
       © {year} Skadi Oy <span class="dot">·</span> Helsinki <span class="dot">·</span>
-      <a href="/credits" class="text-[color:var(--gold-dim)] hover:text-[color:var(--gold)]">Sources &amp; attributions</a>
+      <a href="/credits/" class="text-[color:var(--gold-dim)] hover:text-[color:var(--gold)]">
+        {locale === 'es' && 'Fuentes y atribuciones'}
+        {locale === 'sv' && 'Källor och erkännanden'}
+        {locale === 'en' && 'Sources & attributions'}
+      </a>
     </p>
   </div>
 </footer>
