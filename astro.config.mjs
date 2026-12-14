@@ -8,10 +8,16 @@ export default defineConfig({
   adapter: cloudflare({
     imageService: 'compile',
     platformProxy: { enabled: true },
-    // Factory #445: /systems/* is fully prebuilt. Keep it out of the Pages
-    // Function so Pages itself 308s /systems/major -> /systems/major/ (the
-    // auto exclude list is capped at 100 rules and does not reach it).
-    routes: { extend: { exclude: [{ pattern: '/systems/*' }] } },
+    // The auto exclude list is capped at 100 rules combined with includes.
+    // /es/* fits in that window and Pages 308s the slashless form. /sv/*
+    // sorts after the /n/* flood and is dropped, so slashless Swedish URLs
+    // hit the Function and return 200. Name /sv/* here so it is appended
+    // after the slice and the slice budget shrinks to stay at 100.
+    routes: {
+      extend: {
+        exclude: [{ pattern: '/systems/*' }, { pattern: '/sv/*' }],
+      },
+    },
   }),
   integrations: [tailwind({ applyBaseStyles: false })],
   build: {
